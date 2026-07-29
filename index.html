@@ -1,0 +1,942 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Leak Report Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow+Semi+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --petrol:#1B3038; --petrol2:#223a44; --paper:#F4F2EB; --panel:#FBFAF6;
+  --hivis:#F5B324; --alarm:#C93A20; --moss:#3E6E52; --graphite:#5B6462; --line:#DAD5C6;
+  --ink:#141c20;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--petrol);color:var(--petrol)}
+body{font-family:'Barlow Semi Condensed','Segoe UI',sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased;padding-bottom:90px}
+.mono{font-family:'IBM Plex Mono',monospace}
+.cond{font-family:'Barlow Condensed',sans-serif}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select,textarea{font-family:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--hivis);outline-offset:2px}
+a{color:var(--moss)}
+
+/* ---------- top bar ---------- */
+.appbar{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:12px 16px;position:sticky;top:0;background:var(--petrol);border-bottom:1px solid var(--petrol2);z-index:40;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:9px}
+.brand .dot{width:11px;height:11px;border-radius:50%;background:var(--hivis);box-shadow:0 0 0 3px rgba(245,179,36,.2);flex:0 0 auto}
+.brand .nm{font-family:'Barlow Condensed',sans-serif;font-weight:800;letter-spacing:.16em;text-transform:uppercase;font-size:15px;color:var(--paper)}
+.brand .sub{font-family:'IBM Plex Mono',monospace;font-size:10px;color:#8ea3ac;letter-spacing:.08em}
+.bartools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.client-pick{display:flex;align-items:center;gap:6px;background:var(--petrol2);border:1px solid #2f4954;border-radius:9px;padding:4px 6px 4px 10px}
+.client-pick label{font-family:'IBM Plex Mono',monospace;font-size:10px;color:#8ea3ac;letter-spacing:.08em}
+.client-pick select{background:transparent;color:var(--paper);border:none;font-weight:600;font-size:14px;max-width:150px}
+.client-pick select option{color:#000}
+.tbtn{display:inline-flex;align-items:center;gap:6px;background:var(--petrol2);color:var(--paper);border:1px solid #2f4954;border-radius:9px;padding:8px 12px;font-size:13px;font-weight:600;letter-spacing:.02em}
+.tbtn:hover{border-color:var(--hivis)}
+.tbtn.pri{background:var(--hivis);color:var(--petrol);border-color:var(--hivis);font-weight:700}
+.tbtn.warm{background:transparent}
+.tbtn .ic{font-size:15px;line-height:1}
+
+/* ---------- view toggle ---------- */
+.viewtog{display:flex;background:var(--petrol2);border-radius:10px;padding:3px;border:1px solid #2f4954}
+.viewtog button{padding:7px 16px;border-radius:8px;font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:13px;color:#8ea3ac}
+.viewtog button.on{background:var(--paper);color:var(--petrol)}
+
+/* ---------- shell ---------- */
+.wrap{max-width:1180px;margin:0 auto;padding:22px 16px 40px}
+.build-grid{display:grid;grid-template-columns:1fr 360px;gap:22px;align-items:start}
+@media(max-width:980px){.build-grid{grid-template-columns:1fr}}
+
+/* ---------- build cards ---------- */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 22px;margin-bottom:18px}
+.card > h2{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:23px;text-transform:uppercase;letter-spacing:.01em;line-height:1.05;margin-bottom:4px;display:flex;align-items:center;gap:10px}
+.card > h2 .step{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:700;color:#fff;background:var(--graphite);width:26px;height:26px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+.card > .hint{font-size:14px;color:var(--graphite);line-height:1.5;margin-bottom:18px}
+.fieldrow{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:560px){.fieldrow{grid-template-columns:1fr}}
+.field{margin-bottom:14px}
+.field label{display:block;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--graphite);margin-bottom:6px;font-weight:500}
+.field input[type=text],.field input[type=number],.field textarea,.field select{
+  width:100%;background:#fff;border:2px solid var(--line);border-radius:9px;padding:11px 13px;font-size:16px;color:var(--ink);font-weight:500}
+.field textarea{min-height:96px;resize:vertical;line-height:1.5}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--petrol)}
+.field .sm{font-size:12px;color:var(--graphite);margin-top:5px;line-height:1.4}
+
+/* quotes */
+.quote-list{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.quote-item{display:flex;gap:8px;align-items:flex-start}
+.quote-item textarea{min-height:52px}
+.quote-item .del{color:var(--alarm);font-size:20px;padding:8px 6px;flex:0 0 auto;line-height:1}
+.addbtn{display:inline-flex;align-items:center;gap:7px;background:var(--petrol);color:var(--paper);border-radius:9px;padding:9px 15px;font-weight:600;font-size:14px}
+.addbtn:hover{background:var(--petrol2)}
+
+/* ---------- leak picker ---------- */
+.leak{background:#fff;border:2px solid var(--line);border-radius:11px;margin-bottom:12px;overflow:hidden;transition:.12s}
+.leak.on{border-color:var(--petrol)}
+.leak.on.p1{border-color:var(--alarm)}
+.leak-head{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer}
+.leak-head .chk{width:24px;height:24px;border-radius:7px;border:2px solid var(--line);background:#fff;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:15px;color:#fff;font-weight:800}
+.leak.on .leak-head .chk{background:var(--moss);border-color:var(--moss)}
+.leak .lk-t{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:19px;text-transform:uppercase;line-height:1.05;flex:1}
+.leak .lk-tags{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.tag{font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;padding:3px 7px;border-radius:5px;font-weight:600;white-space:nowrap}
+.tag.money{background:#eaf3ee;color:var(--moss)}
+.tag.time{background:#fdf1d6;color:#8a6410}
+.tag.qual{background:#eef0f4;color:#455}
+.tag.quick{background:var(--moss);color:#fff}
+.tag.major{background:var(--alarm);color:#fff}
+.tag.diy{background:#eef0f4;color:#455}
+.tag.hand{background:var(--petrol);color:var(--paper)}
+.leak-body{display:none;padding:0 16px 16px;border-top:1px dashed var(--line)}
+.leak.on .leak-body{display:block}
+.leak-body .ask{font-size:14px;color:var(--graphite);font-style:italic;margin:14px 0 6px;line-height:1.5}
+.leak-body .fixline{font-size:15px;color:var(--ink);line-height:1.5;margin-bottom:14px}
+.leak-body .fixline b{color:var(--petrol)}
+.inputs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.inputs{grid-template-columns:1fr}}
+.inp label{display:block;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--graphite);margin-bottom:5px}
+.inp input,.inp select{width:100%;background:#fff;border:2px solid var(--line);border-radius:8px;padding:9px 11px;font-size:15px;font-weight:600;color:var(--ink)}
+.inp input:focus{border-color:var(--petrol)}
+.leak-calc{margin-top:14px;background:var(--petrol);border-radius:9px;padding:12px 14px;color:var(--paper);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.leak-calc .lc-v{font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:26px;color:var(--hivis);line-height:1}
+.leak-calc .lc-l{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#8ea3ac;letter-spacing:.06em;text-transform:uppercase}
+.leak-calc .lc-note{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#cdd6d3;line-height:1.4;max-width:230px}
+
+/* ---------- live totals rail ---------- */
+.rail{position:sticky;top:78px}
+.rail .tot{background:var(--petrol);border:1px solid var(--petrol2);border-radius:14px;padding:20px;color:var(--paper);margin-bottom:16px}
+.rail .tot h3{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#8ea3ac;margin-bottom:16px;font-weight:500}
+.bignum{margin-bottom:16px}
+.bignum .v{font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:42px;color:var(--hivis);line-height:.95}
+.bignum .l{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#cdd6d3;letter-spacing:.04em;margin-top:5px}
+.bignum.sm .v{font-size:27px;color:var(--paper)}
+.rail .cap{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#9fb0a9;line-height:1.5;border-top:1px solid var(--petrol2);padding-top:12px;margin-top:4px}
+.rail .roi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.rail .roi h3{font-family:'Barlow Condensed',sans-serif;font-weight:800;text-transform:uppercase;font-size:17px;margin-bottom:12px}
+.roi-row{display:flex;justify-content:space-between;font-size:14px;padding:6px 0;border-bottom:1px dashed var(--line);color:var(--ink)}
+.roi-row:last-child{border-bottom:none}
+.roi-row.big{font-weight:700;font-size:16px;color:var(--moss);border-bottom:none;padding-top:10px}
+.roi-row .mono{font-weight:700}
+
+/* matrix */
+.matrix{position:relative;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:16px}
+.matrix h3{font-family:'Barlow Condensed',sans-serif;font-weight:800;text-transform:uppercase;font-size:15px;margin-bottom:10px}
+.mgrid{position:relative;height:200px;border-left:2px solid var(--graphite);border-bottom:2px solid var(--graphite);margin:6px 22px 22px 30px}
+.mgrid .qlab{position:absolute;font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--graphite);text-transform:uppercase;letter-spacing:.04em}
+.mdot{position:absolute;width:24px;height:24px;border-radius:50%;background:var(--moss);color:#fff;font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:11px;display:flex;align-items:center;justify-content:center;transform:translate(-50%,50%);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.mdot.major{background:var(--alarm)}
+.axlab{font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--graphite);text-transform:uppercase;letter-spacing:.06em}
+
+/* empty */
+.empty{color:var(--graphite);font-size:14px;font-style:italic;padding:6px 2px}
+
+/* ---------- REPORT (the deliverable) ---------- */
+#report{display:none}
+body.view-report #build{display:none}
+body.view-report #report{display:block}
+.paper-stack{max-width:820px;margin:0 auto}
+.page{background:#fff;color:var(--ink);border-radius:6px;margin:0 auto 22px;padding:56px 60px;box-shadow:0 8px 30px rgba(0,0,0,.28);position:relative;min-height:1000px;display:flex;flex-direction:column}
+.page.cover{background:var(--petrol);color:var(--paper)}
+@media(max-width:720px){.page{padding:36px 26px;min-height:0}}
+.pg-tag{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--graphite);margin-bottom:8px}
+.page.cover .pg-tag{color:#8ea3ac}
+.pg-h{font-family:'Barlow Condensed',sans-serif;font-weight:800;text-transform:uppercase;font-size:38px;line-height:1;margin-bottom:22px}
+.pg-h .red{color:var(--alarm)}
+.pg-foot{margin-top:auto;padding-top:26px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--graphite);letter-spacing:.06em;display:flex;justify-content:space-between;border-top:1px solid var(--line)}
+.page.cover .pg-foot{color:#8ea3ac;border-top-color:var(--petrol2)}
+
+/* cover */
+.cover .cv-top{display:flex;align-items:center;gap:10px;margin-bottom:auto}
+.cover .cv-top .dot{width:12px;height:12px;border-radius:50%;background:var(--hivis)}
+.cover .cv-top .nm{font-family:'Barlow Condensed',sans-serif;font-weight:800;letter-spacing:.18em;text-transform:uppercase;font-size:14px}
+.cover h1{font-family:'Barlow Condensed',sans-serif;font-weight:800;text-transform:uppercase;font-size:64px;line-height:.98;margin:0 0 10px}
+.cover h1 .hv{color:var(--hivis)}
+.cover .cv-sub{font-size:22px;color:#cdd6d3;line-height:1.35;max-width:560px;margin-bottom:34px}
+.cover .cv-meta{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--paper);line-height:1.9}
+.cover .cv-meta span{color:#8ea3ac}
+@media(max-width:720px){.cover h1{font-size:44px}.cover .cv-sub{font-size:18px}}
+
+/* their words */
+.qwall{display:flex;flex-direction:column;gap:16px}
+.qbox{border-left:4px solid var(--hivis);background:var(--panel);padding:16px 20px;border-radius:0 8px 8px 0}
+.qbox .qt{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:23px;line-height:1.18;color:var(--petrol)}
+.qbox .qa{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--graphite);margin-top:7px;letter-spacing:.04em}
+.mirror-note{font-size:15px;color:var(--graphite);line-height:1.5;margin-top:22px;font-style:italic}
+
+/* headline numbers */
+.hn-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin:6px 0 22px}
+@media(max-width:720px){.hn-grid{grid-template-columns:1fr}}
+.hn{background:var(--petrol);color:var(--paper);border-radius:12px;padding:22px 20px;text-align:center}
+.hn.red{background:var(--alarm)}
+.hn .v{font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:46px;line-height:.95;color:var(--hivis)}
+.hn.red .v{color:#fff}
+.hn .l{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#cdd6d3;margin-top:9px;line-height:1.35}
+.hn.red .l{color:#ffe0d8}
+.hn-body{font-size:16.5px;line-height:1.6;color:var(--ink)}
+.hn-body b{color:var(--alarm)}
+.est-note{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--graphite);margin-top:16px;line-height:1.5;background:var(--panel);border-radius:8px;padding:11px 14px}
+
+/* prescriptions */
+.rx{border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px;position:relative;background:#fff;break-inside:avoid}
+.rx.p1{border:2px solid var(--alarm)}
+.rx-top{display:flex;align-items:flex-start;gap:14px;margin-bottom:12px}
+.rx-rank{font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:14px;color:#fff;background:var(--graphite);width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.rx.p1 .rx-rank{background:var(--alarm)}
+.rx-title{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:24px;text-transform:uppercase;line-height:1.02;flex:1}
+.rx-cost{font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:19px;color:var(--alarm);white-space:nowrap}
+.rx-sub{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--graphace,#5B6462);letter-spacing:.04em;margin-top:2px}
+.rx-block{margin-bottom:10px}
+.rx-lab{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--graphite);margin-bottom:3px}
+.rx-txt{font-size:15.5px;line-height:1.5;color:var(--ink)}
+.rx-txt.said{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:18px;color:var(--petrol)}
+.rx-meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.rx-pill{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.03em;text-transform:uppercase;padding:5px 10px;border-radius:6px;font-weight:600}
+.rx-pill.save{background:#eaf3ee;color:var(--moss)}
+.rx-pill.eff{background:#eef0f4;color:#455}
+.rx-pill.diy{background:var(--moss);color:#fff}
+.rx-pill.hand{background:var(--petrol);color:var(--paper)}
+
+/* 4 day plan */
+.day{display:flex;gap:16px;align-items:stretch;margin-bottom:14px;break-inside:avoid}
+.day-n{background:var(--hivis);color:var(--petrol);font-family:'Barlow Condensed',sans-serif;font-weight:800;border-radius:10px;min-width:74px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 6px;text-align:center;flex:0 0 auto}
+.day-n .dl{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.1em;font-weight:700}
+.day-n .dd{font-size:30px;line-height:.9}
+.day-c{flex:1;border:1px solid var(--line);border-radius:10px;padding:14px 18px;display:flex;flex-direction:column;justify-content:center}
+.day-c .dt{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:20px;text-transform:uppercase;line-height:1.05}
+.day-c .dsub{font-size:14.5px;color:var(--ink);line-height:1.45;margin-top:4px}
+.day-c .dtag{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.05em;margin-top:8px;font-weight:700}
+.dtag.diy{color:var(--moss)}
+.dtag.hand{color:var(--petrol)}
+
+/* major projects */
+.mp{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;padding:16px 0;border-bottom:1px solid var(--line);break-inside:avoid}
+.mp:last-of-type{border-bottom:none}
+.mp .mp-t{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:20px;text-transform:uppercase;line-height:1.05}
+.mp .mp-d{font-size:14.5px;color:var(--ink);line-height:1.45;margin-top:3px;max-width:520px}
+.mp .mp-p{font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:16px;color:var(--petrol);white-space:nowrap;text-align:right}
+
+/* next step */
+.ns-body{font-size:18px;line-height:1.65;color:var(--ink)}
+.ns-body b{color:var(--petrol)}
+.ns-cta{margin-top:30px;background:var(--petrol);border-radius:14px;padding:28px 30px;color:var(--paper)}
+.ns-cta h3{font-family:'Barlow Condensed',sans-serif;font-weight:800;text-transform:uppercase;font-size:26px;margin-bottom:8px}
+.ns-cta p{color:#cdd6d3;font-size:16px;line-height:1.55;margin-bottom:18px}
+.ns-cta .qs{list-style:none;margin:14px 0 0}
+.ns-cta .qs li{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:20px;color:var(--paper);padding:8px 0;border-top:1px solid var(--petrol2);display:flex;gap:12px}
+.ns-cta .qs li .n{color:var(--hivis)}
+.ns-book{display:inline-flex;align-items:center;gap:9px;background:var(--hivis);color:var(--petrol);font-family:'Barlow Condensed',sans-serif;font-weight:800;text-transform:uppercase;letter-spacing:.05em;font-size:19px;padding:15px 26px;border-radius:11px;text-decoration:none;margin-top:8px}
+
+/* toast */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:12px 22px;border-radius:10px;font-size:14px;font-weight:600;z-index:100;opacity:0;pointer-events:none;transition:.25s;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(-4px)}
+
+/* mobile floating print */
+.fab{position:fixed;bottom:18px;right:18px;z-index:45;background:var(--hivis);color:var(--petrol);border-radius:50px;padding:14px 22px;font-family:'Barlow Condensed',sans-serif;font-weight:800;letter-spacing:.05em;text-transform:uppercase;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.35);display:none;align-items:center;gap:8px}
+body.view-report .fab{display:inline-flex}
+
+/* ---------- PRINT ---------- */
+@media print{
+  @page{size:A4;margin:0}
+  html,body{background:#fff}
+  body{padding:0}
+  .appbar,#build,.fab,.toast{display:none !important}
+  #report{display:block !important}
+  .paper-stack{max-width:none;margin:0}
+  .page{box-shadow:none;border-radius:0;margin:0;width:210mm;min-height:297mm;padding:20mm 18mm;page-break-after:always;break-after:page}
+  .page:last-child{page-break-after:auto}
+  .rx,.day,.mp,.hn,.qbox{break-inside:avoid}
+  .page.cover{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  *{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}
+}
+</style>
+</head>
+<body class="view-build">
+
+<div class="appbar">
+  <div class="brand">
+    <span class="dot"></span>
+    <div>
+      <div class="nm">Leak Report Studio</div>
+      <div class="sub">the €999 deliverable, built in minutes</div>
+    </div>
+  </div>
+  <div class="bartools">
+    <div class="viewtog">
+      <button id="vBuild" class="on" onclick="setView('build')">Build</button>
+      <button id="vReport" onclick="setView('report')">Report</button>
+    </div>
+    <div class="client-pick">
+      <label>Client</label>
+      <select id="clientSel" onchange="switchClient(this.value)"></select>
+    </div>
+    <button class="tbtn" onclick="newClient()"><span class="ic">+</span>New</button>
+    <button class="tbtn warm" onclick="loadSample()"><span class="ic">◆</span>Sample</button>
+    <button class="tbtn" onclick="exportJSON()"><span class="ic">↧</span>Backup</button>
+    <button class="tbtn" onclick="document.getElementById('importFile').click()"><span class="ic">↥</span>Restore</button>
+    <input type="file" id="importFile" accept="application/json" style="display:none" onchange="importJSON(event)">
+    <button class="tbtn pri" onclick="window.print()"><span class="ic">🖨</span>Print / PDF</button>
+  </div>
+</div>
+
+<!-- ================= BUILD ================= -->
+<div id="build" class="wrap">
+  <div class="build-grid">
+    <div class="build-main">
+
+      <div class="card">
+        <h2><span class="step">1</span>The business</h2>
+        <p class="hint">Who this report is for. This is the cover and the footer on every page. Fill it after the call, in two minutes.</p>
+        <div class="fieldrow">
+          <div class="field"><label>Business name</label><input type="text" id="f_biz" placeholder="e.g. Murphy Plumbing &amp; Heating"></div>
+          <div class="field"><label>Owner name</label><input type="text" id="f_owner" placeholder="e.g. Dave Murphy"></div>
+        </div>
+        <div class="fieldrow">
+          <div class="field"><label>Trade / what they do</label><input type="text" id="f_trade" placeholder="e.g. Plumber, 2 vans, Cork city"></div>
+          <div class="field"><label>Report date</label><input type="text" id="f_date" placeholder="e.g. 12 August 2026"></div>
+        </div>
+        <div class="fieldrow">
+          <div class="field"><label>Average job value (€)</label><input type="number" id="f_jobval" placeholder="e.g. 350" oninput="recalc()"><div class="sm">Used to cost missed calls and lost quotes. Their number.</div></div>
+          <div class="field"><label>Their hourly worth (€)</label><input type="number" id="f_rate" placeholder="e.g. 45" oninput="recalc()"><div class="sm">What an hour of the owner's time is worth. Used for time leaks.</div></div>
+        </div>
+        <div class="field"><label>Monthly turnover (€, optional)</label><input type="number" id="f_turnover" placeholder="e.g. 22000" oninput="recalc()"><div class="sm">Optional. If set, the total leak is capped at 10% of turnover so the headline stays believable. Leave blank to skip the cap.</div></div>
+      </div>
+
+      <div class="card">
+        <h2><span class="step">2</span>What they told me</h2>
+        <p class="hint">Their own words, straight off the call, 4 to 6 lines. This page does the selling. People trust a mirror more than a pitch. Add the owner's line and, if you want, who said it.</p>
+        <div class="quote-list" id="quoteList"></div>
+        <button class="addbtn" onclick="addQuote()"><span>+</span> Add a line they said</button>
+      </div>
+
+      <div class="card">
+        <h2><span class="step">3</span>The leaks</h2>
+        <p class="hint">Tick the leaks you actually found on the call. Open each one, drop in their numbers, and watch it cost itself. Only tick what is real. An honest three beats a padded ten.</p>
+        <div id="leakList"></div>
+      </div>
+
+      <div class="card">
+        <h2><span class="step">4</span>The next step</h2>
+        <p class="hint">The closing line on the last page, and your booking link for the review call. The three closing questions are added for you automatically.</p>
+        <div class="field"><label>Booking link (review call)</label><input type="text" id="f_book" placeholder="https://... or your WhatsApp link"><div class="sm">Defaults to your WhatsApp if left blank.</div></div>
+        <div class="field"><label>Turnaround promised</label><input type="text" id="f_turn" placeholder="e.g. one week" value="one week"></div>
+      </div>
+
+    </div><!-- /main -->
+
+    <div class="rail">
+      <div class="tot">
+        <h3>Live headline</h3>
+        <div class="bignum"><div class="v" id="t_year">€0</div><div class="l">leaking per year, their numbers</div></div>
+        <div class="bignum sm"><div class="v" id="t_month">€0</div><div class="l">per month</div></div>
+        <div class="bignum sm"><div class="v" id="t_hours">0h</div><div class="l">hours a week lost to admin</div></div>
+        <div class="bignum sm"><div class="v" id="t_fixes">0</div><div class="l">fixes recommended</div></div>
+        <div class="cap" id="t_cap"></div>
+      </div>
+
+      <div class="roi">
+        <h3>The ROI page maths</h3>
+        <div class="roi-row"><span>Leaking now / month</span><span class="mono" id="r_leak">€0</span></div>
+        <div class="roi-row"><span>Tool cost / month</span><span class="mono" id="r_cost">€0</span></div>
+        <div class="roi-row big"><span>Net back / month</span><span class="mono" id="r_net">€0</span></div>
+        <div class="roi-row"><span>Net back / year</span><span class="mono" id="r_year">€0</span></div>
+      </div>
+
+      <div class="matrix">
+        <h3>Effort vs impact</h3>
+        <div class="mgrid" id="matrix">
+          <span class="qlab" style="top:-4px;left:4px">quick wins</span>
+          <span class="qlab" style="top:-4px;right:4px">big builds</span>
+          <span class="qlab" style="bottom:4px;left:4px">skip</span>
+          <span class="qlab" style="bottom:4px;right:4px">nice to have</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin:0 22px 0 30px">
+          <span class="axlab">low effort</span><span class="axlab">high effort</span>
+        </div>
+        <div class="axlab" style="margin-top:6px">impact runs up the side</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= REPORT ================= -->
+<div id="report" class="wrap">
+  <div class="paper-stack" id="paperStack"></div>
+</div>
+
+<a class="fab" onclick="window.print()">🖨 Save PDF</a>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   Leak Report Studio  ·  built for Jack O'Regan
+   Self contained. No backend. Data lives in this browser.
+   ============================================================ */
+
+const WA = "353894794158"; // Jack's WhatsApp
+const STORE = "leak_report_studio_v1";
+
+/* ---------- the 10 leaks (from Jack's own Fixes Brain) ---------- */
+/* each: id, title, lever, win(quick|major), effort(diy|hand), p1?(headline-worthy),
+   ask, fix (with tool), saveType, costMo default, build price range,
+   inputs[], calc(v, biz) -> {eurMo, hoursWk, note} , day1? , impact(1-3), effortScore(1-3) */
+const LEAKS = [
+ {
+  id:"missed", title:"The missed call", lever:"money", win:"major", effort:"hand", p1:true,
+  ask:"What happens when someone rings and you can't answer?",
+  said:"Goes to voicemail. I ring back when I'm off the ladder. I'd miss a few a week.",
+  fix:"<b>Missed-call-text-back.</b> The second a call goes unanswered a text fires automatically: sorry I missed you, on a job, tell me what you need and I'll come straight back. Catches the lead before they ring the next lad. Bigger version, an AI receptionist that answers and books.",
+  costMo:30, build:[500,1500], impact:3, effortScore:3,
+  inputs:[
+    {k:"calls",label:"Missed calls / week",def:3},
+    {k:"pct",label:"% that would've booked",def:50,unit:"%"}
+  ],
+  calc:(v,b)=>{const jv=b.jobval||0;const per=v.calls*4.33*(v.pct/100)*jv;
+    return {eurMo:per, hoursWk:0, note:`${v.calls} missed a week, ${v.pct}% book, at €${fmt0(jv)} a job.`};}
+ },
+ {
+  id:"quote", title:"Slow to quote", lever:"money", win:"quick", effort:"diy", p1:true,
+  ask:"Have you ever lost work because you were too slow to quote?",
+  said:"Quotes pile up. I do them Friday night. Sometimes they've booked someone else by the time I get to it.",
+  fix:"<b>Quote in five minutes, not forty.</b> Job software with saved templates, quote straight to invoice. Or a voice note from the van turned into a tidy quote before you've left the driveway. First to quote usually wins the job.",
+  costMo:25, build:[800,2000], impact:3, effortScore:2,
+  inputs:[
+    {k:"lost",label:"Jobs lost to slow quotes / week",def:1}
+  ],
+  calc:(v,b)=>{const jv=b.jobval||0;const per=v.lost*4.33*jv;
+    return {eurMo:per, hoursWk:0, note:`${v.lost} lost a week at €${fmt0(jv)} a job. First to quote wins.`};}
+ },
+ {
+  id:"invoice", title:"Invoices late, money slow in", lever:"money", win:"quick", effort:"diy",
+  ask:"How long between finishing a job and getting paid? Ever written any off?",
+  said:"A few weeks. When I get around to it. I hate chasing money off people.",
+  fix:"<b>Invoice from the phone on-site.</b> Sends before you leave the job, chases automatically at 7 and 14 days, tap-to-pay link so they pay on the spot. Automatic reminders provably cut the days-to-paid.",
+  costMo:20, build:[0,0], impact:2, effortScore:1,
+  inputs:[
+    {k:"stuck",label:"€ written off or stuck / month",def:400,unit:"€"}
+  ],
+  calc:(v,b)=>({eurMo:v.stuck, hoursWk:0, note:`€${fmt0(v.stuck)} a month sitting in unsent or unchased invoices.`})
+ },
+ {
+  id:"followup", title:"Nothing gets followed up", lever:"money", win:"quick", effort:"diy", day1:true,
+  ask:"Where do jobs fall through the cracks? Old customers you never contact?",
+  said:"Once a quote's out I forget about it. I've a phone full of old customers I never ring.",
+  fix:"<b>Database reactivation.</b> One message to old customers: any jobs before winter, I've a slot free next week. Plus a simple pipeline so nothing is forgotten. The most reliable free-money play there is, you can run it live on the review call.",
+  costMo:0, build:[500,1500], impact:3, effortScore:1,
+  inputs:[
+    {k:"olds",label:"Old customers in the phone",def:200},
+    {k:"pct",label:"% that reactivate",def:3,unit:"%"}
+  ],
+  calc:(v,b)=>{const jv=b.jobval||0;const jobs=v.olds*(v.pct/100);const total=jobs*jv;
+    return {eurMo:total/3, hoursWk:0, note:`${Math.round(jobs)} jobs from a €0 text, spread over a quarter. €${fmt0(total)} in.`};}
+ },
+ {
+  id:"admin", title:"Admin eating the evenings", lever:"time", win:"major", effort:"hand", p1:true,
+  ask:"What do you end up doing evenings and weekends that should be done in hours?",
+  said:"The books on a Sunday night. Paperwork after the tea, every night.",
+  fix:"<b>Audit, optimise, automate the biggest drain first.</b> Cut the process from 13 steps to 7, then automate what's left with bookkeeping software, receipt scanning, or a small build. The Ganim promise, 5 to 10 hours a week back. This is their life, not just euro.",
+  costMo:20, build:[1000,2500], impact:3, effortScore:3,
+  inputs:[
+    {k:"hrs",label:"Admin hours / week (evenings)",def:6},
+    {k:"cut",label:"% you can give back",def:60,unit:"%"}
+  ],
+  calc:(v,b)=>{const rate=b.rate||0;const h=v.hrs*(v.cut/100);
+    return {eurMo:h*4.33*rate, hoursWk:h, note:`${v.hrs}h a week, ${v.cut}% given back = ${h.toFixed(1)}h at €${fmt0(rate)}.`};}
+ },
+ {
+  id:"deadtools", title:"Paying for tools they never use", lever:"money", win:"quick", effort:"diy", day1:true,
+  ask:"What do you pay for and barely use?",
+  said:"I signed up for something, never used it. Paying for I don't even know what.",
+  fix:"<b>Cut the fat.</b> List every subscription, kill the dead ones. That's it. Costs nothing, instant trust. This is the Day 1 freebie that makes the €999 feel cheap before they've done anything else.",
+  costMo:0, build:[0,0], impact:2, effortScore:1,
+  inputs:[
+    {k:"waste",label:"€ dead subscriptions / month",def:80,unit:"€"}
+  ],
+  calc:(v,b)=>({eurMo:v.waste, hoursWk:0, note:`€${fmt0(v.waste)} a month out the door for nothing. Pure arithmetic.`})
+ },
+ {
+  id:"messages", title:"Drowning in messages", lever:"time", win:"quick", effort:"hand",
+  ask:"Are you answering the same stuff all day? WhatsApp, email, texts?",
+  said:"I'm answering the same stuff all day. It never ends.",
+  fix:"<b>Templated quick replies and a tidy inbox.</b> A filter tool for the worst of it, or a small auto-responder for the questions asked fifty times a week. Email overload is the single most-prescribed fix there is.",
+  costMo:15, build:[800,2000], impact:2, effortScore:2,
+  inputs:[
+    {k:"hrs",label:"Hours / week on messages",def:5},
+    {k:"cut",label:"% you can give back",def:50,unit:"%"}
+  ],
+  calc:(v,b)=>{const rate=b.rate||0;const h=v.hrs*(v.cut/100);
+    return {eurMo:h*4.33*rate, hoursWk:h, note:`${v.hrs}h a week, half of it templatable = ${h.toFixed(1)}h at €${fmt0(rate)}.`};}
+ },
+ {
+  id:"diary", title:"Diary in their head", lever:"time", win:"quick", effort:"diy",
+  ask:"Walk me through your Monday. Ever double-booked?",
+  said:"It's all in my head. A notebook in the van. I've double-booked before, aye.",
+  fix:"<b>A shared calendar or job diary.</b> Let customers self-book a slot from a link so it stops being phone-tag. Low risk, standard kit, mostly free.",
+  costMo:0, build:[0,0], impact:2, effortScore:1,
+  inputs:[
+    {k:"missed",label:"Jobs missed or double-booked / month",def:1}
+  ],
+  calc:(v,b)=>{const jv=b.jobval||0;return {eurMo:v.missed*jv, hoursWk:0.5, note:`${v.missed} a month at €${fmt0(jv)}, plus a morning driving the wrong order.`};}
+ },
+ {
+  id:"google", title:"Invisible on Google", lever:"quality", win:"quick", effort:"diy", day1:true,
+  ask:"How do new customers find you now? Do you ask for reviews?",
+  said:"Word of mouth only. I don't ask for reviews. Never sorted the Google thing.",
+  fix:"<b>Auto review request the day after a job.</b> A text with the direct Google link, two taps to leave a review. Plus the Google Business Profile set up properly. More reviews means higher local ranking means free inbound leads, forever.",
+  costMo:20, build:[300,800], impact:2, effortScore:1,
+  inputs:[
+    {k:"leads",label:"Extra jobs / month from ranking",def:2},
+    {k:"conf",label:"How sure (discount %)",def:50,unit:"%"}
+  ],
+  calc:(v,b)=>{const jv=b.jobval||0;const per=v.leads*(v.conf/100)*jv;
+    return {eurMo:per, hoursWk:0, note:`${v.leads} extra jobs a month, discounted to ${v.conf}% sure. Compounds while they sleep.`};}
+ },
+ {
+  id:"faq", title:"Same five questions all day", lever:"time", win:"major", effort:"hand",
+  ask:"Do people ask you the same things over and over? Price, availability, area?",
+  said:"I answer the same five questions every single day.",
+  fix:"<b>A knowledge system.</b> A custom assistant trained on their own answers, or a proper FAQ on the site that catches it before it reaches them. High perceived value, makes the owner look ahead of the game.",
+  costMo:20, build:[800,2500], impact:2, effortScore:3,
+  inputs:[
+    {k:"hrs",label:"Hours / week on repeat questions",def:3},
+    {k:"cut",label:"% you can give back",def:60,unit:"%"}
+  ],
+  calc:(v,b)=>{const rate=b.rate||0;const h=v.hrs*(v.cut/100);
+    return {eurMo:h*4.33*rate, hoursWk:h, note:`${v.hrs}h a week answering the same five, ${v.cut}% caught = ${h.toFixed(1)}h.`};}
+ }
+];
+
+/* ---------- helpers ---------- */
+function fmt0(n){return Math.round(n||0).toLocaleString('en-IE');}
+function eur(n){return "€"+fmt0(n);}
+function el(id){return document.getElementById(id);}
+function toast(m){const t=el('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1900);}
+
+/* ---------- data model ---------- */
+function blankClient(name){
+  return {
+    id:"c"+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),
+    name:name||"New client",
+    biz:"", owner:"", trade:"", date:"", jobval:"", rate:"", turnover:"",
+    book:"", turn:"one week",
+    quotes:[{t:"",a:""}],
+    leaks:{} // id -> {on:true, inputs:{k:v}, costMo:number}
+  };
+}
+let DB = {clients:[], current:null};
+
+function loadDB(){
+  try{const raw=localStorage.getItem(STORE); if(raw){DB=JSON.parse(raw);}}catch(e){}
+  if(!DB.clients||!DB.clients.length){const c=blankClient("New client");DB.clients=[c];DB.current=c.id;}
+  if(!DB.current||!DB.clients.find(c=>c.id===DB.current))DB.current=DB.clients[0].id;
+}
+function saveDB(){try{localStorage.setItem(STORE,JSON.stringify(DB));}catch(e){toast("Storage full");}}
+function cur(){return DB.clients.find(c=>c.id===DB.current);}
+
+/* ---------- client bar ---------- */
+function renderClientSel(){
+  const s=el('clientSel');s.innerHTML="";
+  DB.clients.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.name||"(unnamed)";if(c.id===DB.current)o.selected=true;s.appendChild(o);});
+}
+function switchClient(id){DB.current=id;saveDB();hydrate();}
+function newClient(){const c=blankClient("New client");DB.clients.push(c);DB.current=c.id;saveDB();hydrate();toast("New client started");}
+
+/* ---------- build the leak list DOM ---------- */
+function renderLeakList(){
+  const box=el('leakList');box.innerHTML="";
+  const c=cur();
+  LEAKS.forEach(L=>{
+    const st=c.leaks[L.id]||{on:false,inputs:{},costMo:L.costMo};
+    const on=st.on;
+    const d=document.createElement('div');
+    d.className="leak"+(on?" on":"")+(on&&L.p1?" p1":"");
+    d.id="leak_"+L.id;
+
+    const tags=[];
+    tags.push(`<span class="tag ${L.lever}">${L.lever==='money'?'makes money':L.lever==='time'?'saves time':'lifts quality'}</span>`);
+    tags.push(`<span class="tag ${L.win}">${L.win==='quick'?'quick win':'big build'}</span>`);
+    tags.push(`<span class="tag ${L.effort}">${L.effort==='diy'?'DIY':'hand to Jack'}</span>`);
+
+    let inputsHTML="";
+    L.inputs.forEach(inp=>{
+      const val=(st.inputs&&st.inputs[inp.k]!=null)?st.inputs[inp.k]:inp.def;
+      inputsHTML+=`<div class="inp"><label>${inp.label}</label>
+        <input type="number" value="${val}" data-leak="${L.id}" data-k="${inp.k}" oninput="onInput(this)"></div>`;
+    });
+    // cost per month editable
+    inputsHTML+=`<div class="inp"><label>Tool cost / month (€)</label>
+      <input type="number" value="${st.costMo!=null?st.costMo:L.costMo}" data-leak="${L.id}" data-cost="1" oninput="onInput(this)"></div>`;
+
+    d.innerHTML=`
+      <div class="leak-head" onclick="toggleLeak('${L.id}')">
+        <span class="chk">${on?'✓':''}</span>
+        <span class="lk-t">${L.title}</span>
+        <span class="lk-tags">${tags.join('')}</span>
+      </div>
+      <div class="leak-body">
+        <div class="ask">You ask: "${L.ask}"</div>
+        <div class="fixline">${L.fix}</div>
+        <div class="inputs">${inputsHTML}</div>
+        <div class="leak-calc">
+          <div><div class="lc-l">costs them</div><div class="lc-v" id="lc_${L.id}">€0</div></div>
+          <div class="lc-note" id="ln_${L.id}"></div>
+        </div>
+      </div>`;
+    box.appendChild(d);
+  });
+}
+
+function toggleLeak(id){
+  const c=cur();
+  const L=LEAKS.find(x=>x.id===id);
+  if(!c.leaks[id]){
+    const inputs={};L.inputs.forEach(i=>inputs[i.k]=i.def);
+    c.leaks[id]={on:true,inputs:inputs,costMo:L.costMo};
+  }else{
+    c.leaks[id].on=!c.leaks[id].on;
+  }
+  saveDB();renderLeakList();recalc();
+}
+function onInput(inp){
+  const c=cur();const id=inp.dataset.leak;
+  if(!c.leaks[id])c.leaks[id]={on:true,inputs:{},costMo:LEAKS.find(x=>x.id===id).costMo};
+  const val=parseFloat(inp.value)||0;
+  if(inp.dataset.cost){c.leaks[id].costMo=val;}
+  else{c.leaks[id].inputs[inp.dataset.k]=val;}
+  saveDB();recalc();
+}
+
+/* ---------- quotes ---------- */
+function renderQuotes(){
+  const c=cur();const box=el('quoteList');box.innerHTML="";
+  if(!c.quotes.length)c.quotes=[{t:"",a:""}];
+  c.quotes.forEach((q,i)=>{
+    const d=document.createElement('div');d.className="quote-item";
+    d.innerHTML=`<textarea placeholder="Their exact words. e.g. I'm doing invoices on a Sunday night." data-qi="${i}" data-qf="t" oninput="onQuote(this)">${q.t||""}</textarea>
+      <button class="del" title="Remove" onclick="delQuote(${i})">×</button>`;
+    box.appendChild(d);
+  });
+}
+function onQuote(t){const c=cur();c.quotes[+t.dataset.qi][t.dataset.qf]=t.value;saveDB();}
+function addQuote(){cur().quotes.push({t:"",a:""});saveDB();renderQuotes();}
+function delQuote(i){const c=cur();c.quotes.splice(i,1);if(!c.quotes.length)c.quotes.push({t:"",a:""});saveDB();renderQuotes();}
+
+/* ---------- simple fields ---------- */
+function bindFields(){
+  const map={f_biz:'biz',f_owner:'owner',f_trade:'trade',f_date:'date',f_jobval:'jobval',f_rate:'rate',f_turnover:'turnover',f_book:'book',f_turn:'turn'};
+  Object.keys(map).forEach(fid=>{
+    el(fid).oninput=()=>{const v=el(fid).value;cur()[map[fid]]=v;saveDB();
+      if(['f_biz','f_owner'].includes(fid))renderClientSel(),cur().name=(cur().biz||"New client");
+      if(['f_jobval','f_rate','f_turnover'].includes(fid))recalc();};
+  });
+}
+function fillFields(){
+  const c=cur();
+  el('f_biz').value=c.biz||"";el('f_owner').value=c.owner||"";el('f_trade').value=c.trade||"";
+  el('f_date').value=c.date||"";el('f_jobval').value=c.jobval||"";el('f_rate').value=c.rate||"";
+  el('f_turnover').value=c.turnover||"";el('f_book').value=c.book||"";el('f_turn').value=c.turn||"one week";
+}
+
+/* ---------- THE MATHS ---------- */
+function computed(){
+  const c=cur();
+  const biz={jobval:parseFloat(c.jobval)||0, rate:parseFloat(c.rate)||0, turnover:parseFloat(c.turnover)||0};
+  let rows=[];
+  LEAKS.forEach(L=>{
+    const st=c.leaks[L.id];
+    if(!st||!st.on)return;
+    const v={};L.inputs.forEach(i=>v[i.k]=(st.inputs&&st.inputs[i.k]!=null)?st.inputs[i.k]:i.def);
+    const r=L.calc(v,biz);
+    rows.push({L, eurMo:Math.max(0,r.eurMo||0), hoursWk:Math.max(0,r.hoursWk||0), note:r.note, costMo:(st.costMo!=null?st.costMo:L.costMo)});
+  });
+  // rank by euro
+  rows.sort((a,b)=>b.eurMo-a.eurMo);
+  let rawMonth=rows.reduce((s,r)=>s+r.eurMo,0);
+  let month=rawMonth, capped=false;
+  if(biz.turnover>0){const cap=biz.turnover*0.10; if(month>cap){month=cap;capped=true;}}
+  const scale = rawMonth>0 ? month/rawMonth : 1;
+  rows.forEach(r=>r.eurMoShown = r.eurMo*scale);
+  const hours=rows.reduce((s,r)=>s+r.hoursWk,0);
+  const costMo=rows.reduce((s,r)=>s+r.costMo,0);
+  return {rows, month, year:month*12, hours, fixes:rows.length, costMo, net:month-costMo, capped, rawMonth};
+}
+
+function recalc(){
+  const R=computed();
+  el('t_year').textContent=eur(R.year);
+  el('t_month').textContent=eur(R.month);
+  el('t_hours').textContent=(Math.round(R.hours*10)/10)+"h";
+  el('t_fixes').textContent=R.fixes;
+  el('r_leak').textContent=eur(R.month);
+  el('r_cost').textContent=eur(R.costMo);
+  el('r_net').textContent=eur(R.net);
+  el('r_year').textContent=eur(R.net*12);
+  el('t_cap').textContent = R.capped
+    ? "Capped at 10% of turnover so it stays believable. Raw total was "+eur(R.rawMonth)+"/mo."
+    : (R.fixes?"Their own numbers, no drama added.":"Tick the leaks you found to start costing them.");
+  // per leak
+  R.rows.forEach(r=>{const v=el('lc_'+r.L.id);if(v){v.textContent = r.eurMo>0?eur(r.eurMo)+"/mo":(r.hoursWk?(Math.round(r.hoursWk*10)/10)+"h/wk":"n/a");}
+    const n=el('ln_'+r.L.id);if(n)n.textContent=r.note;});
+  LEAKS.forEach(L=>{if(!R.rows.find(r=>r.L.id===L.id)){const v=el('lc_'+L.id);}});
+  renderMatrix(R);
+}
+
+function renderMatrix(R){
+  const m=el('matrix');
+  // clear old dots
+  [...m.querySelectorAll('.mdot')].forEach(d=>d.remove());
+  R.rows.forEach((r,i)=>{
+    const dot=document.createElement('div');
+    dot.className="mdot"+(r.L.win==='major'?' major':'');
+    const x=6+ (r.L.effortScore-1)/2 * 82;   // 6%..88%
+    const y=6+ (r.L.impact-1)/2 * 82;
+    dot.style.left=x+"%";
+    dot.style.bottom=y+"%";
+    dot.textContent=i+1;
+    dot.title=r.L.title;
+    m.appendChild(dot);
+  });
+}
+
+/* ---------- RENDER THE REPORT ---------- */
+function bookHref(){
+  const c=cur();
+  const b=(c.book||"").trim();
+  if(b)return b;
+  const msg=encodeURIComponent(`Hi Jack, I've read the report for ${c.biz||'my business'}, want to book the review call.`);
+  return `https://wa.me/${WA}?text=${msg}`;
+}
+function pageFoot(n){const c=cur();return `<div class="pg-foot"><span>${(c.biz||'Business').toUpperCase()} · AI &amp; SYSTEMS ASSESSMENT</span><span>Jack O'Regan · ${n}</span></div>`;}
+
+function renderReport(){
+  const c=cur();const R=computed();
+  const stack=el('paperStack');
+  let pages=[];
+  let pn=0;
+  const bizU=c.biz||"[Business name]";
+  const sub="Where your time and money are leaking, and exactly what fixes it.";
+
+  // COVER
+  pn++;
+  pages.push(`<div class="page cover">
+    <div class="cv-top"><span class="dot"></span><span class="nm">AI &amp; SYSTEMS ASSESSMENT</span></div>
+    <div>
+      <h1>${bizU}</h1>
+      <div class="cv-sub">${sub}</div>
+      <div class="cv-meta">
+        <div><span>PREPARED FOR</span> &nbsp;${c.owner||'The owner'}${c.trade?', '+c.trade:''}</div>
+        <div><span>PREPARED BY</span> &nbsp;Jack O'Regan</div>
+        <div><span>DATE</span> &nbsp;${c.date||'[date]'}</div>
+      </div>
+    </div>
+    <div class="pg-foot"><span>CONFIDENTIAL</span><span>Page 1</span></div>
+  </div>`);
+
+  // WHAT YOU TOLD ME
+  pn++;
+  const qs=c.quotes.filter(q=>q.t&&q.t.trim());
+  let qHTML=qs.length?qs.map(q=>`<div class="qbox"><div class="qt">"${q.t.trim()}"</div>${q.a&&q.a.trim()?`<div class="qa">${q.a.trim()}</div>`:''}</div>`).join(''):
+    `<div class="empty" style="color:#5B6462">Add the owner's own lines on the Build tab, step 2.</div>`;
+  pages.push(`<div class="page">
+    <div class="pg-tag">Page 2 · In your own words</div>
+    <div class="pg-h">What you told me</div>
+    <div class="qwall">${qHTML}</div>
+    <div class="mirror-note">Everything in this report is built from what you said on the call. Nothing here is a guess or a sales pitch. If any line above is wrong, tell me and I'll fix the number that hangs off it.</div>
+    ${pageFoot('Page 2')}
+  </div>`);
+
+  // HEADLINE NUMBERS
+  pn++;
+  pages.push(`<div class="page">
+    <div class="pg-tag">Page 3 · The headline</div>
+    <div class="pg-h">The <span class="red">numbers</span></div>
+    <div class="hn-grid">
+      <div class="hn"><div class="v">${Math.round(R.hours*10)/10}</div><div class="l">hours a week<br>leaking</div></div>
+      <div class="hn red"><div class="v">${eur(R.month)}</div><div class="l">leaking<br>per month</div></div>
+      <div class="hn"><div class="v">${R.fixes}</div><div class="l">fixes<br>recommended</div></div>
+    </div>
+    <div class="hn-body">
+      On the call you walked me through how the work comes in and where it slips. Put a number on it and your business is leaking about <b>${eur(R.month)} a month</b>, roughly <b>${eur(R.year)} a year</b>, plus about <b>${Math.round(R.hours*10)/10} hours a week</b> of your own time going on admin that shouldn't need you.
+      <br><br>The rest of this report is the ${R.fixes} fixes, ranked, with what each one costs and what it puts back. The four fastest are laid out as a plan you can start this week.
+    </div>
+    <div class="est-note">These are estimates, built straight from the figures you gave me on the call. Where I had to assume, I kept it conservative. ${R.capped?'The monthly total is deliberately capped at 10% of your turnover so nobody can wave it away as a made-up number.':'No drama has been added to make the number look bigger.'}</div>
+    ${pageFoot('Page 3')}
+  </div>`);
+
+  // PRESCRIPTIONS (chunk ~2 per page)
+  if(R.rows.length){
+    const chunks=[];for(let i=0;i<R.rows.length;i+=3)chunks.push(R.rows.slice(i,i+3));
+    chunks.forEach((chunk,ci)=>{
+      pn++;
+      const rx=chunk.map((r)=>{
+        const rank=R.rows.indexOf(r)+1;
+        const L=r.L;
+        const shown = r.eurMoShown!=null?r.eurMoShown:r.eurMo;
+        const saveTxt = shown>0 ? "Puts back ~"+eur(shown)+"/mo" : (r.hoursWk>0? "Saves ~"+(Math.round(r.hoursWk*10)/10)+"h/wk":"");
+        const costTxt = r.costMo>0? eur(r.costMo)+"/mo" : "€0/mo";
+        return `<div class="rx${rank===1?' p1':''}">
+          <div class="rx-top">
+            <span class="rx-rank">${rank}</span>
+            <div style="flex:1">
+              <div class="rx-title">${L.title}</div>
+              <div class="rx-sub">${L.lever==='money'?'Makes you money':L.lever==='time'?'Saves you time':'Lifts your standing'}</div>
+            </div>
+            <div style="text-align:right"><div class="rx-cost">${costTxt}</div><div class="rx-sub">tool cost</div></div>
+          </div>
+          <div class="rx-block"><div class="rx-lab">The leak</div><div class="rx-txt said">"${L.said}"</div></div>
+          <div class="rx-block"><div class="rx-lab">The fix</div><div class="rx-txt">${L.fix}</div></div>
+          <div class="rx-meta">
+            ${saveTxt?`<span class="rx-pill save">${saveTxt}</span>`:''}
+            <span class="rx-pill ${L.effort}">${L.effort==='diy'?'DIY in an afternoon':'A job to hand over'}</span>
+            <span class="rx-pill eff">${L.win==='quick'?'Quick win':'Bigger build'}</span>
+          </div>
+        </div>`;
+      }).join('');
+      pages.push(`<div class="page">
+        <div class="pg-tag">Pages 4 to 7 · The fixes, ranked${chunks.length>1?` (${ci+1} of ${chunks.length})`:''}</div>
+        ${ci===0?'<div class="pg-h">What fixes it</div>':''}
+        ${rx}
+        ${pageFoot('The fixes')}
+      </div>`);
+    });
+  }
+
+  // 4 DAY PLAN
+  const quickWins=R.rows.filter(r=>r.L.win==='quick');
+  quickWins.sort((a,b)=>{
+    if(!!b.L.day1 - !!a.L.day1)return (!!b.L.day1)-(!!a.L.day1);
+    return a.L.effortScore-b.L.effortScore || b.eurMo-a.eurMo;
+  });
+  const plan=quickWins.slice(0,4);
+  if(plan.length){
+    pn++;
+    const days=plan.map((r,i)=>`<div class="day">
+      <div class="day-n"><span class="dl">Day</span><span class="dd">${i+1}</span></div>
+      <div class="day-c">
+        <div class="dt">${r.L.title}</div>
+        <div class="dsub">${stripTags(r.L.fix).split('.').slice(0,1)[0]}.</div>
+        <div class="dtag ${r.L.effort}">${r.L.effort==='diy'?'▸ Do it yourself, an afternoon':'▸ Hand this one to Jack'}</div>
+      </div></div>`).join('');
+    pages.push(`<div class="page">
+      <div class="pg-tag">Page 8 · Start here</div>
+      <div class="pg-h">Your ${plan.length===1?'first move':plan.length+'-day plan'}</div>
+      <div class="hn-body" style="margin-bottom:20px">One move a day, fastest and cheapest first. Do these and you'll have half this report working inside a week. Most of them cost nothing.</div>
+      ${days}
+      ${pageFoot('Page 8')}
+    </div>`);
+  }
+
+  // MAJOR PROJECTS
+  const majors=R.rows.filter(r=>r.L.win==='major'||r.L.effort==='hand');
+  const seen={};const majUniq=majors.filter(r=>{if(seen[r.L.id])return false;seen[r.L.id]=1;return true;});
+  if(majUniq.length){
+    pn++;
+    const mp=majUniq.map(r=>{
+      const [lo,hi]=r.L.build;
+      const price = (lo===0&&hi===0)?"Included in setup":(lo===hi?eur(lo):eur(lo)+" to "+eur(hi));
+      return `<div class="mp">
+        <div><div class="mp-t">${r.L.title}</div><div class="mp-d">${stripTags(r.L.fix)}</div></div>
+        <div class="mp-p">${price}</div>
+      </div>`;
+    }).join('');
+    pages.push(`<div class="page">
+      <div class="pg-tag">Page 9 · The bigger jobs</div>
+      <div class="pg-h">Major projects</div>
+      <div class="hn-body" style="margin-bottom:18px">These are the bigger fixes, too involved for a single afternoon. The quick stuff on the last page you run yourself this week. These you can hand to me and I'll build them so they just work. Rough prices below, we firm them up on the call.</div>
+      ${mp}
+      <div class="est-note" style="margin-top:20px">Set these against the leak. You're losing about ${eur(R.month)} a month now. A one-off build that plugs even part of that pays for itself fast, then keeps paying.</div>
+      ${pageFoot('Page 9')}
+    </div>`);
+  }
+
+  // ROI + NEXT STEP
+  pn++;
+  const q1="Which of these is most urgent for you?";
+  const q2="Which would you want handled rather than DIY?";
+  const q3="When do you want this working by?";
+  pages.push(`<div class="page">
+    <div class="pg-tag">Page 10 · The bottom line</div>
+    <div class="pg-h">What it's worth, and the next step</div>
+    <div class="hn-grid" style="margin-bottom:24px">
+      <div class="hn"><div class="v">${eur(R.month)}</div><div class="l">leaking<br>per month</div></div>
+      <div class="hn"><div class="v">${eur(R.costMo)}</div><div class="l">tools cost<br>per month</div></div>
+      <div class="hn red"><div class="v">${eur(R.net*12)}</div><div class="l">net back<br>per year</div></div>
+    </div>
+    <div class="ns-body">
+      Everything in the ${plan.length?plan.length+'-day plan':'quick wins'} you can do yourself, free or close to it. The major projects, if you'd rather I just built them so they work, that's what I do. No hard sell. We'll talk options on the review call and you decide what, if anything, you want handed over.
+    </div>
+    <div class="ns-cta">
+      <h3>The review call</h3>
+      <p>Thirty minutes, I walk you through this page by page, and we answer three questions together:</p>
+      <ul class="qs">
+        <li><span class="n">1.</span> ${q1}</li>
+        <li><span class="n">2.</span> ${q2}</li>
+        <li><span class="n">3.</span> ${q3}</li>
+      </ul>
+      <div style="margin-top:22px"><a class="ns-book" href="${bookHref()}">Book the review call ▸</a></div>
+    </div>
+    ${pageFoot('Page 10')}
+  </div>`);
+
+  stack.innerHTML=pages.join('');
+}
+function stripTags(s){return s.replace(/<[^>]+>/g,'');}
+
+/* ---------- view switch ---------- */
+function setView(v){
+  document.body.className = "view-"+v;
+  el('vBuild').classList.toggle('on',v==='build');
+  el('vReport').classList.toggle('on',v==='report');
+  if(v==='report'){renderReport();window.scrollTo(0,0);}
+}
+
+/* ---------- export / import ---------- */
+function exportJSON(){
+  const blob=new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download="leak-reports-backup.json";a.click();toast("Backup downloaded");
+}
+function importJSON(ev){
+  const f=ev.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result);if(d.clients){DB=d;if(!DB.current)DB.current=DB.clients[0].id;saveDB();hydrate();toast("Restored");}}catch(e){toast("Bad file");}};
+  r.readAsText(f);ev.target.value="";
+}
+
+/* ---------- sample ---------- */
+function loadSample(){
+  const c=blankClient("Murphy Plumbing & Heating");
+  Object.assign(c,{
+    biz:"Murphy Plumbing & Heating", owner:"Dave Murphy", trade:"Plumber, 2 vans, Cork city",
+    date:"12 August 2026", jobval:"350", rate:"45", turnover:"24000", turn:"one week",
+    quotes:[
+      {t:"When the phone goes and I'm under a sink, it goes to voicemail. I ring back when I can.",a:"On missed calls"},
+      {t:"I do the quotes Friday night. Half the time they've booked someone else by then.",a:"On slow quotes"},
+      {t:"I'm doing invoices on a Sunday night, every week.",a:"On admin"},
+      {t:"I've a phone full of old customers I never ring.",a:"On follow-up"},
+      {t:"I signed up for some app last year, I'm still paying for it, never touched it.",a:"On dead tools"}
+    ],
+    leaks:{
+      missed:{on:true,inputs:{calls:4,pct:50},costMo:30},
+      quote:{on:true,inputs:{lost:1},costMo:25},
+      admin:{on:true,inputs:{hrs:6,cut:60},costMo:20},
+      followup:{on:true,inputs:{olds:250,pct:3},costMo:0},
+      deadtools:{on:true,inputs:{waste:70},costMo:0},
+      google:{on:true,inputs:{leads:2,conf:50},costMo:20}
+    }
+  });
+  DB.clients.push(c);DB.current=c.id;saveDB();hydrate();
+  toast("Sample loaded. Hit Report.");
+}
+
+/* ---------- boot ---------- */
+function hydrate(){
+  renderClientSel();fillFields();renderQuotes();renderLeakList();recalc();
+  if(document.body.classList.contains('view-report'))renderReport();
+}
+loadDB();bindFields();hydrate();
+</script>
+</body>
+</html>
