@@ -133,6 +133,47 @@ a{color:var(--moss)}
 /* empty */
 .empty{color:var(--graphite);font-size:14px;font-style:italic;padding:6px 2px}
 
+/* ---------- PREP (before the call) ---------- */
+#prep{display:none}
+body.view-prep #build{display:none}
+body.view-prep #prep{display:block}
+.qual{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px dashed var(--line)}
+.qual:last-child{border-bottom:none}
+.qual .qtxt{flex:1;font-size:15.5px;color:var(--ink);line-height:1.4}
+.qual .qtxt b{color:var(--petrol)}
+.ynm{display:flex;gap:6px;flex:0 0 auto}
+.ynm button{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:8px 11px;border-radius:7px;border:2px solid var(--line);background:#fff;color:var(--graphite)}
+.ynm button.on.yes{background:var(--moss);border-color:var(--moss);color:#fff}
+.ynm button.on.maybe{background:var(--hivis);border-color:var(--hivis);color:var(--petrol)}
+.ynm button.on.no{background:var(--alarm);border-color:var(--alarm);color:#fff}
+.wcheck{display:flex;flex-direction:column;gap:2px}
+.wc{padding:12px 0;border-bottom:1px dashed var(--line)}
+.wc:last-child{border-bottom:none}
+.wc-top{display:flex;gap:11px;align-items:flex-start;cursor:pointer}
+.wc-top .chk{width:22px;height:22px;border-radius:6px;border:2px solid var(--line);background:#fff;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;font-weight:800;margin-top:1px}
+.wc.on .wc-top .chk{background:var(--petrol);border-color:var(--petrol)}
+.wc .wc-l{font-size:15px;color:var(--ink);line-height:1.4;font-weight:500}
+.wc .wc-hint{display:none;font-size:13.5px;color:var(--moss);line-height:1.45;margin:7px 0 0 33px;background:#eaf3ee;padding:9px 12px;border-radius:8px}
+.wc.on .wc-hint{display:block}
+.verdict{border-radius:12px;padding:18px;margin-bottom:14px;color:#fff}
+.verdict.green{background:var(--moss)}
+.verdict.amber{background:var(--hivis);color:var(--petrol)}
+.verdict.red{background:var(--alarm)}
+.verdict.grey{background:var(--graphite)}
+.verdict .vh{font-family:'Barlow Condensed',sans-serif;font-weight:800;text-transform:uppercase;font-size:26px;line-height:1;margin-bottom:8px}
+.verdict .vb{font-size:14.5px;line-height:1.5;opacity:.95}
+.score-pill{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:700;background:rgba(0,0,0,.18);padding:3px 9px;border-radius:20px;display:inline-block;margin-bottom:10px}
+.callsheet{background:#fff;border:1px solid var(--line);border-radius:11px;padding:18px 20px}
+.cs-frame{background:var(--panel);border-left:4px solid var(--hivis);padding:13px 16px;border-radius:0 8px 8px 0;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:18px;color:var(--petrol);line-height:1.3;margin-bottom:18px}
+.cs-grp{margin-bottom:16px}
+.cs-grp h4{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--graphite);margin-bottom:8px}
+.cs-grp ul{list-style:none}
+.cs-grp li{font-size:15.5px;color:var(--ink);line-height:1.45;padding:6px 0 6px 18px;position:relative}
+.cs-grp li:before{content:"";position:absolute;left:0;top:13px;width:7px;height:7px;border-radius:50%;background:var(--hivis)}
+.cs-probe li:before{background:var(--alarm)}
+.copybtn{display:inline-flex;align-items:center;gap:9px;background:var(--petrol);color:var(--paper);border-radius:10px;padding:13px 20px;font-family:'Barlow Condensed',sans-serif;font-weight:800;text-transform:uppercase;letter-spacing:.04em;font-size:17px}
+.copybtn:hover{background:var(--petrol2)}
+
 /* ---------- REPORT (the deliverable) ---------- */
 #report{display:none}
 body.view-report #build{display:none}
@@ -242,7 +283,7 @@ body.view-report .fab{display:inline-flex}
   @page{size:A4;margin:0}
   html,body{background:#fff}
   body{padding:0}
-  .appbar,#build,.fab,.toast{display:none !important}
+  .appbar,#build,#prep,.fab,.toast{display:none !important}
   #report{display:block !important}
   .paper-stack{max-width:none;margin:0}
   .page{box-shadow:none;border-radius:0;margin:0;width:210mm;min-height:297mm;padding:20mm 18mm;page-break-after:always;break-after:page}
@@ -265,6 +306,7 @@ body.view-report .fab{display:inline-flex}
   </div>
   <div class="bartools">
     <div class="viewtog">
+      <button id="vPrep" onclick="setView('prep')">Prep</button>
       <button id="vBuild" class="on" onclick="setView('build')">Build</button>
       <button id="vReport" onclick="setView('report')">Report</button>
     </div>
@@ -356,6 +398,64 @@ body.view-report .fab{display:inline-flex}
           <span class="axlab">low effort</span><span class="axlab">high effort</span>
         </div>
         <div class="axlab" style="margin-top:6px">impact runs up the side</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= PREP (before the call) ================= -->
+<div id="prep" class="wrap">
+  <div class="build-grid">
+    <div class="build-main">
+
+      <div class="card">
+        <h2><span class="step">A</span>The prospect</h2>
+        <p class="hint">Who you're thinking of ringing. This is the same client record as the report, so once they book, everything you type here is already saved for them.</p>
+        <div class="fieldrow">
+          <div class="field"><label>Business name</label><input type="text" id="p_biz" placeholder="e.g. Murphy Plumbing &amp; Heating"></div>
+          <div class="field"><label>Trade</label><input type="text" id="p_trade" placeholder="e.g. Plumber, Cork city"></div>
+        </div>
+        <div class="fieldrow">
+          <div class="field"><label>Their website (if any)</label><input type="text" id="p_web" placeholder="paste the link, or leave blank"></div>
+          <div class="field"><label>How you know them</label><input type="text" id="p_know" placeholder="e.g. mate's da, did a job for my uncle"></div>
+        </div>
+        <div class="field"><label>What you already know</label><textarea id="p_notes" placeholder="Anything they've said, how big they are, who runs the office, anything at all."></textarea></div>
+      </div>
+
+      <div class="card">
+        <h2><span class="step">B</span>Is this one worth a call?</h2>
+        <p class="hint">Answer these five honest. The read on the right updates as you go. This is not about their website, it's about whether they're a real fit.</p>
+        <div id="qualBox"></div>
+      </div>
+
+      <div class="card">
+        <h2><span class="step">C</span>Have a look at their site</h2>
+        <p class="hint">The website only shows a small corner, the online stuff. The big leaks hide inside the business, you'll find those on the call. But tick what you see and it flags the angles worth probing.</p>
+        <div style="margin-bottom:14px"><a id="openSite" class="addbtn" target="_blank" rel="noopener" href="#">Open their site ▸</a></div>
+        <div id="webCheck" class="wcheck"></div>
+      </div>
+
+      <div class="card">
+        <h2><span class="step">D</span>Your call sheet</h2>
+        <p class="hint">Read this on your phone during the call. Say the frame line first, then just work down. Bite your tongue on fixes, the call is for finding the leak, not naming the tool.</p>
+        <div class="callsheet" id="callSheet"></div>
+      </div>
+
+      <div class="card">
+        <h2><span class="step">E</span>Want me to do the deep prep?</h2>
+        <p class="hint">This tool can't read a website itself, but I can. Tap the button, it copies everything above into a message. Paste it to me in chat and I'll go look properly and hand you back what I found plus the extra questions for this specific fella.</p>
+        <button class="copybtn" onclick="copyPrep()"><span>⧉</span> Copy the deep-prep message</button>
+      </div>
+
+    </div><!-- /main -->
+
+    <div class="rail">
+      <div class="tot" style="padding:0;background:transparent;border:none">
+        <div id="verdictBox"></div>
+      </div>
+      <div class="roi">
+        <h3>Remember</h3>
+        <div class="roi-row" style="border:none;display:block;line-height:1.5">A slick website can hide a broke one man band. A lad with no site can be your best payer. The read above is about fit, money, and whether you can reach them, not how nice their web page is.</div>
       </div>
     </div>
   </div>
@@ -521,6 +621,8 @@ function blankClient(name){
     name:name||"New client",
     biz:"", owner:"", trade:"", date:"", jobval:"", rate:"", turnover:"",
     book:"", turn:"one week",
+    website:"", howKnow:"", notes:"",
+    qual:{}, webcheck:{},
     quotes:[{t:"",a:""}],
     leaks:{} // id -> {on:true, inputs:{k:v}, costMo:number}
   };
@@ -887,8 +989,10 @@ function stripTags(s){return s.replace(/<[^>]+>/g,'');}
 /* ---------- view switch ---------- */
 function setView(v){
   document.body.className = "view-"+v;
+  el('vPrep').classList.toggle('on',v==='prep');
   el('vBuild').classList.toggle('on',v==='build');
   el('vReport').classList.toggle('on',v==='report');
+  if(v==='prep'){renderPrep();window.scrollTo(0,0);}
   if(v==='report'){renderReport();window.scrollTo(0,0);}
 }
 
@@ -931,12 +1035,160 @@ function loadSample(){
   toast("Sample loaded. Hit Report.");
 }
 
+/* ============================================================
+   PREP  ·  before the call
+   ============================================================ */
+const QUAL=[
+ {k:"aff",  t:"<b>Can they afford it?</b> Bigger than a one man just scraping by.", red:"money"},
+ {k:"prob", t:"<b>Do they already feel the problem?</b> They moan about admin, missed calls, or chasing money.", red:null},
+ {k:"reach",t:"<b>Can you reach them warm?</b> You know them, or someone ye both know does. Never cold.", red:"reach"},
+ {k:"worth",t:"<b>Is a missed job worth real money?</b> Hundreds to thousands in their trade, not tenners.", red:null},
+ {k:"busy", t:"<b>Are they busy enough to have a leak?</b> Booked out or growing, not dead quiet.", red:null}
+];
+const WEBITEMS=[
+ {k:"none",     l:"No website, or it looks old and neglected", h:"Invisible online. Reviews, Google and online booking are all likely leaks. Strong angle to probe."},
+ {k:"noreview", l:"No reviews shown, or a low rating", h:"The invisible-on-Google leak. Reviews win local jobs. Ask how new customers find them."},
+ {k:"nobook",   l:"No way to book or enquire online, phone number only", h:"Diary and missed-call leaks likely. They live on the phone. Ask what happens when they can't answer."},
+ {k:"slowc",    l:"Only a contact form, no quick way to reach them", h:"Slow-to-quote and follow-up angle. Ask how long a quote takes to go out."},
+ {k:"good",     l:"Actually looks sharp and modern", h:"They care about the business. The leaks still hide inside, so push hard on the admin and money questions."}
+];
+const QUESTIONS=[
+ {h:"Opening, get them talking",
+  q:["Give me the two minute version, what does the business do and who does what?",
+     "How many of ye, including yourself? Who handles the office side?"]},
+ {h:"Where the time goes",
+  q:["Walk me through your typical Monday, from opening up to going home.",
+     "What's the job you keep putting off every week because it eats time?",
+     "What do you end up doing evenings or weekends that should be done during hours?",
+     "If I gave you back 5 hours a week, where would they come from?"]},
+ {h:"Where the money goes",
+  q:["Where do jobs or customers fall through the cracks? Quotes not followed up, calls missed, no-shows?",
+     "How long between finishing a job and the invoice going out? And getting paid?",
+     "How do new customers find you now? What happens when someone rings and you can't answer?",
+     "Ever lost work because you were too slow to quote?"]},
+ {h:"What they use now",
+  q:["What are you using now? Paper, WhatsApp, Excel, any software? What do you pay for and barely use?",
+     "Tried any AI stuff yet? What happened?"]},
+ {h:"The dream and the close",
+  q:["If the admin side just ran itself, what would you do with the time, more jobs or more life?",
+     "Anything coming up that makes this urgent? Hiring, busy season, a big contract?"]}
+];
+const FRAME="Say first: “Before we start, one thing. I don't mind either way if we end up working together after this. My only job today is to find what's actually true, not talk you into anything.”";
+
+function renderPrep(){
+  const c=cur();
+  el('p_biz').value=c.biz||""; el('p_trade').value=c.trade||"";
+  el('p_web').value=c.website||""; el('p_know').value=c.howKnow||""; el('p_notes').value=c.notes||"";
+  // open-site link
+  const site=(c.website||"").trim();
+  const a=el('openSite');
+  if(site){a.href = /^https?:\/\//i.test(site)?site:("https://"+site); a.style.opacity=1; a.style.pointerEvents="auto";}
+  else{a.href="#"; a.style.opacity=.45; a.style.pointerEvents="none";}
+  // qualifier
+  const qb=el('qualBox'); qb.innerHTML="";
+  QUAL.forEach(Q=>{
+    const v=(c.qual&&c.qual[Q.k])||"";
+    const row=document.createElement('div'); row.className="qual";
+    row.innerHTML=`<div class="qtxt">${Q.t}</div>
+      <div class="ynm">
+        <button class="yes${v==='yes'?' on':''}" onclick="qualSet('${Q.k}','yes')">Yes</button>
+        <button class="maybe${v==='maybe'?' on':''}" onclick="qualSet('${Q.k}','maybe')">Maybe</button>
+        <button class="no${v==='no'?' on':''}" onclick="qualSet('${Q.k}','no')">No</button>
+      </div>`;
+    qb.appendChild(row);
+  });
+  // website checklist
+  const wb=el('webCheck'); wb.innerHTML="";
+  WEBITEMS.forEach(W=>{
+    const on=!!(c.webcheck&&c.webcheck[W.k]);
+    const d=document.createElement('div'); d.className="wc"+(on?" on":"");
+    d.innerHTML=`<div class="wc-top" onclick="webToggle('${W.k}')">
+        <span class="chk">${on?'✓':''}</span><span class="wc-l">${W.l}</span></div>
+      <div class="wc-hint">${W.h}</div>`;
+    wb.appendChild(d);
+  });
+  renderVerdict();
+  renderCallSheet();
+}
+function qualSet(k,v){const c=cur();if(!c.qual)c.qual={};c.qual[k]=(c.qual[k]===v)?"":v;saveDB();renderPrep();}
+function webToggle(k){const c=cur();if(!c.webcheck)c.webcheck={};c.webcheck[k]=!c.webcheck[k];saveDB();renderPrep();}
+
+function renderVerdict(){
+  const c=cur(); const q=c.qual||{};
+  const answered=QUAL.filter(Q=>q[Q.k]).length;
+  const box=el('verdictBox');
+  if(answered<3){
+    box.innerHTML=`<div class="verdict grey"><div class="vh">The read</div><div class="vb">Answer the five on the left and I'll give you a straight go or no go.</div></div>`;
+    return;
+  }
+  let score=0; QUAL.forEach(Q=>{const v=q[Q.k]; score+= v==='yes'?2 : v==='maybe'?1 : 0;});
+  const reds=QUAL.filter(Q=>Q.red && q[Q.k]==='no').map(Q=>Q.red);
+  let cls,vh,vb;
+  if(reds.includes('money')){cls="red";vh="Park this one";vb="If they can't afford it, a perfect call still ends in no. Spend your time on someone with money to spend. Keep them on the list for later if they grow.";}
+  else if(reds.includes('reach')){cls="red";vh="Not yet";vb="No warm way in means a cold pitch, and cold is the one thing this business doesn't do. Find a mutual first, then they move up the list.";}
+  else if(score>=8){cls="green";vh="Strong fit, line it up";vb="Ticks the boxes that matter. Get the call in the diary, run the sheet below, take the money before the work.";}
+  else if(score>=5){cls="amber";vh="Worth a warm chat first";vb="There's a fit here but it's not certain. Have the casual chat before you commit a full call, feel out the money and whether they really feel the problem.";}
+  else {cls="red";vh="Weak fit";vb="Not much to grab onto yet. Your time's better spent on a warmer, hungrier name. Revisit if something changes.";}
+  box.innerHTML=`<div class="verdict ${cls}">
+    <div class="score-pill">FIT ${score} / 10</div>
+    <div class="vh">${vh}</div>
+    <div class="vb">${vb}</div>
+  </div>`;
+}
+
+function renderCallSheet(){
+  const c=cur();
+  let html=`<div class="cs-frame">${FRAME}</div>`;
+  QUESTIONS.forEach(g=>{
+    html+=`<div class="cs-grp"><h4>${g.h}</h4><ul>${g.q.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
+  });
+  // leak probes from the fixes brain
+  html+=`<div class="cs-grp cs-probe"><h4>Listen for these ten leaks, don't name a fix</h4><ul>${LEAKS.map(L=>`<li><b>${L.title}.</b> ${L.ask}</li>`).join('')}</ul></div>`;
+  el('callSheet').innerHTML=html;
+}
+
+function copyPrep(){
+  const c=cur();
+  const msg=`Deep prep for a discovery call, help me get ready.\n\n`+
+    `Prospect: ${c.biz||'(name)'}\n`+
+    `Trade: ${c.trade||'(trade)'}\n`+
+    `Website: ${c.website||'(none)'}\n`+
+    `How I know them: ${c.howKnow||'(say)'}\n`+
+    `What I already know: ${c.notes||'(nothing yet)'}\n\n`+
+    `Go and look at their site and anything findable about them, then give me:\n`+
+    `1. What stands out, good and bad.\n`+
+    `2. The leaks most likely hiding inside this business.\n`+
+    `3. Five extra questions to ask this specific owner, on top of my standard set.\n`+
+    `4. A straight go or no go on whether they're worth a paid assessment, and why.`;
+  const done=()=>toast("Copied. Paste it to Claude in chat.");
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(msg).then(done).catch(()=>fallbackCopy(msg,done));}
+  else fallbackCopy(msg,done);
+}
+function fallbackCopy(text,cb){
+  const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();try{document.execCommand('copy');cb();}catch(e){toast("Copy failed, select it by hand");}
+  document.body.removeChild(ta);
+}
+function bindPrepFields(){
+  const map={p_biz:'biz',p_trade:'trade',p_web:'website',p_know:'howKnow',p_notes:'notes'};
+  Object.keys(map).forEach(fid=>{
+    el(fid).oninput=()=>{const v=el(fid).value;cur()[map[fid]]=v;
+      if(fid==='p_biz'){cur().name=v||"New client";renderClientSel();}
+      saveDB();
+      if(fid==='p_web'){const site=v.trim();const a=el('openSite');
+        if(site){a.href=/^https?:\/\//i.test(site)?site:("https://"+site);a.style.opacity=1;a.style.pointerEvents="auto";}
+        else{a.href="#";a.style.opacity=.45;a.style.pointerEvents="none";}}
+    };
+  });
+}
+
 /* ---------- boot ---------- */
 function hydrate(){
   renderClientSel();fillFields();renderQuotes();renderLeakList();recalc();
+  if(document.body.classList.contains('view-prep'))renderPrep();
   if(document.body.classList.contains('view-report'))renderReport();
 }
-loadDB();bindFields();hydrate();
+loadDB();bindFields();bindPrepFields();hydrate();
 </script>
 </body>
 </html>
