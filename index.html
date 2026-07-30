@@ -1011,6 +1011,8 @@ function importJSON(ev){
 
 /* ---------- sample ---------- */
 function loadSample(){
+  const cu=cur();
+  const hasWork = cu && (cu.biz||cu.owner||cu.trade||cu.website||cu.notes||cu.howKnow||Object.keys(cu.leaks||{}).length||Object.keys(cu.qual||{}).length||Object.keys(cu.webcheck||{}).length||(cu.quotes||[]).some(q=>q&&q.t&&q.t.trim()));
   const c=blankClient("Murphy Plumbing & Heating");
   Object.assign(c,{
     biz:"Murphy Plumbing & Heating", owner:"Dave Murphy", trade:"Plumber, 2 vans, Cork city",
@@ -1031,8 +1033,14 @@ function loadSample(){
       google:{on:true,inputs:{leads:2,conf:50},costMo:20}
     }
   });
-  DB.clients.push(c);DB.current=c.id;saveDB();hydrate();
-  toast("Sample loaded. Hit Report.");
+  DB.clients.push(c);
+  if(hasWork){
+    saveDB();renderClientSel();
+    toast("Demo added to the Client menu up top. Your own work is untouched.");
+  }else{
+    DB.current=c.id;saveDB();hydrate();
+    toast("Sample loaded. Hit Report to see it.");
+  }
 }
 
 /* ============================================================
